@@ -5,85 +5,164 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Military Abbreviation Converter</title>
-
-<link rel="stylesheet" href="./style.css">
 <meta name="description" content="Abbreviate and expand military text with the JSSDM 2022 dictionary.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<link rel="stylesheet" href="./style.css">
 </head>
 
 <body>
+<script>
+// Set the theme before first paint
+try{
+    const saved = localStorage.getItem("theme");
+    if(saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches){ document.body.classList.add("dark"); }
+}catch(e){}
+</script>
 
-<div class="container">
-
-    <div class="header">
-        <div>
-            <h1>Military Abbreviation Converter</h1>
-            <p>Convert military text to and from JSSDM 2022 abbreviations</p>
+<header class="header">
+    <canvas id="terrain" aria-hidden="true"></canvas>
+    <div class="wrap">
+        <div class="topbar">
+            <nav class="tabs" aria-label="Sections">
+                <button type="button" data-tab="converter" aria-current="true">Converter</button>
+                <button type="button" data-tab="officers">Officers</button>
+                <button type="button" data-tab="history">History</button>
+                <button type="button" data-tab="help">Help</button>
+            </nav>
+            <button type="button" class="toggle-btn" id="themeToggle" aria-label="Switch between light and dark theme" title="Light / Dark">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+            </button>
         </div>
-        <button type="button" class="toggle-btn" onclick="toggleMode()">Light / Dark</button>
-    </div>
+        <h1>Military Abbreviation Converter</h1>
+        <p>Convert military text to and from JSSDM 2022 abbreviations</p>
 
-
-    <div class="option"><label><input type="checkbox" id="extraForms" checked> Include suggested forms (unverified)</label></div>
-<div class="card">
-        <h2>Abbreviation Search</h2>
-        <div class="search-row">
-            <input type="text" id="abbrSearch" placeholder="Search word or abbreviation..." oninput="searchAbbreviation()">
-            <button type="button" class="copy-btn" onclick="searchAbbreviation()">Search</button>
+        <div class="finder" role="search">
+            <label for="abbrSearch">Search abbreviation</label>
+            <input type="search" id="abbrSearch" placeholder="Word or abbreviation" autocomplete="off" oninput="searchAbbreviation()">
+            <kbd title="Press / to search">/</kbd>
+            <div class="search-result" id="searchResult" tabindex="0" aria-label="Search results" aria-live="polite"></div>
         </div>
-        <div class="search-result" id="searchResult">Search result will appear here...</div>
     </div>
+</header>
 
-    <div class="card">
-        <h2>Input Text</h2>
+<main class="wrap">
 
-        <textarea id="inputText" placeholder="Write full form or abbreviated text here..."></textarea>
+    <section id="tab-converter" aria-label="Converter">
+        <div class="card work">
 
+            <div class="pane" id="inputPane">
+                <div class="pane-head">
+                    <h2><label for="inputText">Your text</label></h2>
+                    <div class="tools">
+                        <button type="button" class="quiet" id="sampleBtn">Sample</button>
+                        <button type="button" class="quiet" id="pasteBtn">Paste</button>
+                        <button type="button" class="quiet" onclick="clearAll()">Clear</button>
+                    </div>
+                </div>
+
+                <textarea id="inputText" placeholder="Type or paste text here, or drop a file"></textarea>
+
+                <div class="file-upload">
+                    <input type="file" id="fileInput" class="sr-only" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                    <label for="fileInput" class="soft">Open file</label>
+                    <span id="fileName">TXT, DOCX, PDF or scanned PDF</span>
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="abbr-btn" id="abbrBtn">Abbreviate</button>
+                    <button type="button" class="deabbr-btn" id="deabbrBtn">Deabbreviate</button>
+                </div>
+            </div>
+
+            <div class="pane result-pane">
+                <div class="pane-head">
+                    <h2>Result</h2>
+                    <div class="tools">
+                        <button type="button" class="quiet" id="smaller" aria-label="Smaller text">A−</button>
+                        <button type="button" class="quiet" id="larger" aria-label="Larger text">A+</button>
+                    </div>
+                </div>
+
+                <div class="preview-box empty" id="resultPreview">Result will appear here...</div>
+                <textarea id="outputText" class="hidden-output-textarea" readonly aria-hidden="true" tabindex="-1"></textarea>
+
+                <div class="scale" aria-hidden="true">
+                    <span>Original</span><div><i id="barIn"></i></div>
+                    <span>Result</span><div><i id="barOut"></i></div>
+                </div>
+                <div class="stats">
+                    <div><b id="inputWordCount">0</b> words in</div>
+                    <div><b id="changeCount">0</b> changes</div>
+                    <div><b id="savedCount">0</b> characters saved</div>
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="copy-btn needs-result" onclick="copyResult()" disabled>Copy result</button>
+                    <div class="downloads" role="group" aria-label="Download result">
+                        <button type="button" class="soft needs-result" onclick="downloadTxt()" aria-label="Download TXT" disabled>TXT</button>
+                        <button type="button" class="soft needs-result" onclick="downloadWord()" aria-label="Download Word" disabled>Word</button>
+                        <button type="button" class="soft needs-result" onclick="downloadPdf()" aria-label="Download PDF" disabled>PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="options">
+                <label><input type="checkbox" class="switch" id="liveMode"> Abbreviate as I type</label>
+                <label><input type="checkbox" class="switch" id="extraForms" checked> Include suggested forms (unverified)</label>
+            </div>
+        </div>
+    </section>
+
+    <section id="tab-officers" class="card sheet" hidden>
+        <h2><label for="officerSearch">Officer search</label></h2>
+        <p class="note" id="officerSource"></p>
+        <input type="search" id="officerSearch" placeholder="Number or name" autocomplete="off" spellcheck="false">
         <div class="file-upload">
-            <input type="file" id="fileInput" accept=".txt,.pdf,.docx,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-            <button type="button" class="upload-btn" onclick="loadFileText()">Load TXT / PDF / Scanned PDF / DOCX</button>
+            <input type="file" id="officerFile" class="sr-only" accept=".html,text/html">
+            <label for="officerFile" class="soft">Open list from this device</label>
+            <button type="button" class="quiet" id="officerReset" hidden>Back to dummy data</button>
         </div>
+        <p id="officerStatus" role="status"></p>
+        <div id="officerResults"></div>
+    </section>
 
-        <div class="button-group">
-            <button type="button" class="abbr-btn" onclick="abbreviateText()">Abbreviate</button>
-            <button type="button" class="deabbr-btn" onclick="deabbreviateText()">Deabbreviate</button>
-            <button type="button" class="clear-btn" onclick="clearAll()">Clear All</button>
-        </div>
+    <section id="tab-history" class="card sheet" hidden>
+        <h2>History</h2>
+        <p class="note">Your last 10 conversions. They are cleared when you close or reload this page.</p>
+        <div id="historyList"><p class="blank">No conversions yet.</p></div>
+    </section>
 
-        <div class="stats">
-            <div class="stat-box">Input Words: <span id="inputWordCount">0</span></div>
-            <div class="stat-box">Changes Made: <span id="changeCount">0</span></div>
-        </div>
-
-        <div class="message" id="msg"></div>
-    </div>
-
-    <div class="card">
-        <h2>Result</h2>
-
-        <div class="preview-box result-box" id="resultPreview">Result will appear here...</div>
-        <textarea id="outputText" class="hidden-output-textarea" placeholder="Result will appear here..." readonly aria-hidden="true" tabindex="-1"></textarea>
-
-        <div class="button-group">
-            <button type="button" class="copy-btn" onclick="copyResult()">Copy Result</button>
-            <button type="button" class="download-btn" onclick="downloadTxt()">Download TXT</button>
-            <button type="button" class="download-btn" onclick="downloadWord()">Download Word</button>
-            <button type="button" class="download-btn" onclick="downloadPdf()">Download PDF</button>
-        </div>
-    </div>
+    <section id="tab-help" class="card sheet" hidden>
+        <h2>Help</h2>
+        <dl>
+            <dt>Convert text</dt>
+            <dd>Type, paste or drop a file, then choose Abbreviate or Deabbreviate.</dd>
+            <dt>Change a word</dt>
+            <dd>Tap a highlighted word marked ↺ to cycle through its choices or keep the original.</dd>
+            <dt>Suggested forms</dt>
+            <dd>These extra word forms are not verified against JSSDM 2022. Turn them off to use the original dictionary only.</dd>
+            <dt>Keyboard</dt>
+            <dd><kbd>/</kbd> opens the abbreviation search.<br><kbd>Ctrl</kbd> + <kbd>Enter</kbd> abbreviates.<br><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> deabbreviates.</dd>
+        </dl>
+    </section>
     <!-- Modified by Tanvirul86: footer credit moved to README with the author's permission -->
 
-</div>
+</main>
 
+<div class="message" id="msg" role="status"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.7.2/mammoth.browser.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.7.2/mammoth.browser.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <script src="./script.js"></script>
-<script src="./app.js"></script>
-<script src="./extras.js"></script>
-
 <script src="./forms-v2.js"></script>
+<script src="./extras.js"></script>
+<script src="./officers.js"></script>
+<script src="./terrain.js"></script>
 </body>
 </html>
