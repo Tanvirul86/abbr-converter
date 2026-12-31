@@ -7,6 +7,7 @@
 <title>Military Abbreviation Converter</title>
 
 <link rel="stylesheet" href="./style.css">
+<meta name="description" content="Abbreviate and expand military text with the JSSDM 2022 dictionary.">
 </head>
 
 <body>
@@ -16,15 +17,13 @@
     <div class="header">
         <div>
             <h1>Military Abbreviation Converter</h1>
-            <p>JSSDM 2022 dictionary · v2.0</p>
+            <p>Convert military text to and from JSSDM 2022 abbreviations</p>
         </div>
-
-        <a href="https://mil-abbr-abir-919.workspace-422648.chatgpt.site/MilAbbr-2.0.apk" download="MilAbbr-2.0.apk" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border-radius:6px;background:#166534;color:#fff;text-decoration:none;font:700 14px Arial,sans-serif">↓ Download APK (Android · v2.0)</a>
-        <button type="button" class="toggle-btn" onclick="toggleMode()">Light / Dark Mode</button>
+        <button type="button" class="toggle-btn" onclick="toggleMode()">Light / Dark</button>
     </div>
 
 
-    <div style="margin:10px 0 14px;padding:12px;border:1px solid var(--border,#bbb);border-radius:10px;font-size:14px;line-height:1.55"><label style="display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:700"><input type="checkbox" id="extraForms" checked style="width:19px;height:19px;flex:none"> Include suggested word forms</label>1,226 extra forms are unverified against JSSDM 2022. Tap ↺ to change a result or keep the original. Turn off for the original dictionary.</div>
+    <div class="option"><label><input type="checkbox" id="extraForms" checked> Include suggested forms (unverified)</label></div>
 <div class="card">
         <h2>Abbreviation Search</h2>
         <div class="search-row">
@@ -36,9 +35,6 @@
 
     <div class="card">
         <h2>Input Text</h2>
-        <div class="instruction">
-            Write <b>full form text</b> or <b>abbreviated text</b> here. Then press the required button.
-        </div>
 
         <textarea id="inputText" placeholder="Write full form or abbreviated text here..."></textarea>
 
@@ -63,9 +59,6 @@
 
     <div class="card">
         <h2>Result</h2>
-        <div class="instruction">
-            Converted text will appear here. Changed words will be highlighted here. Click highlighted ambiguous terms to change them instantly.
-        </div>
 
         <div class="preview-box result-box" id="resultPreview">Result will appear here...</div>
         <textarea id="outputText" class="hidden-output-textarea" placeholder="Result will appear here..." readonly aria-hidden="true" tabindex="-1"></textarea>
@@ -77,11 +70,7 @@
             <button type="button" class="download-btn" onclick="downloadPdf()">Download PDF</button>
         </div>
     </div>
-
-
-    <div class="footer">
-        Developed by Capt Abir, Arty, 81 LC
-    </div>
+    <!-- Modified by Tanvirul86: footer credit moved to README with the author's permission -->
 
 </div>
 
@@ -92,6 +81,8 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <script src="./script.js"></script>
+<script src="./app.js"></script>
+<script src="./extras.js"></script>
 
 <script src="./forms-v2.js"></script>
 </body>
