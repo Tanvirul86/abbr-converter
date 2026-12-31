@@ -1,5 +1,6 @@
 // Officers tab. Ships with made-up records only.
-// A list opened from the device stays in this page's memory: it is never uploaded or saved.
+// A list opened from the device is saved in this browser only (IndexedDB) and is never uploaded.
+// "Remove list" deletes it.
 // Never commit a real Army List to this repository: it is public.
 (()=>{
 const $ = id => document.getElementById(id);
@@ -77,9 +78,27 @@ const more = () => {
     }
 };
 
+// Saved list
+const store = (mode, work) => new Promise((done, fail) => {
+    const open = indexedDB.open('officer-list', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('list');
+    open.onerror = () => fail(open.error);
+    open.onsuccess = () => {
+        const db = open.result, tx = db.transaction('list', mode), request = work(tx.objectStore('list'));
+        tx.oncomplete = () => { db.close(); done(request.result); };
+        tx.onerror = tx.onabort = () => { db.close(); fail(tx.error); };
+    };
+});
+const SAVED = 'Your list is saved in this browser only. Anyone who can unlock this device can open it.';
+
 const useDummy = () => use(dummy, [], 'Dummy data for testing. These are not real officers.', false);
 box.addEventListener('input', search);
-reset.addEventListener('click', useDummy);
+reset.addEventListener('click', async () => {
+    try{ await store('readwrite', s => s.delete('current')); }
+    catch(e){ showMessage('The list could not be removed. Clear this site\'s browser data.'); return; }
+    useDummy();
+    showMessage('List removed from this browser');
+});
 file.addEventListener('click', () => { file.value = ''; });
 file.addEventListener('change', async () => {
     if(!file.files[0]){ return; }
@@ -89,8 +108,17 @@ file.addEventListener('change', async () => {
         const records = JSON.parse(page.getElementById('d').textContent);
         const images = JSON.parse((page.getElementById('p') || {textContent:'[]'}).textContent);
         if(!records.length || !records.every(r => Array.isArray(r) && r.length > 5)){ throw new Error('format'); }
-        use(records, images, 'Showing your file. It stays on this device and is gone when you reload.', true);
+        use(records, images, 'Your list is open.', true);
+        try{
+            // Hidden dates are already blanked in people
+            await store('readwrite', s => s.put({records:people.map(p => p.r), photos}, 'current'));
+            if(navigator.storage && navigator.storage.persist){ navigator.storage.persist(); }
+            source.textContent = SAVED;
+        }catch(e){ source.textContent = 'Your list is open, but this browser could not save it. Select it again after a reload.'; }
     }catch(e){ showMessage('This file is not an Army List search page'); }
 });
 useDummy();
+store('readonly', s => s.get('current')).then(saved => {
+    if(saved && reset.hidden){ use(saved.records, saved.photos, SAVED, true); }
+}).catch(() => {});
 })();
